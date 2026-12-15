@@ -179,6 +179,8 @@ Nexus themes and with Lagom 2.
     holds the VAT number, RO followed by the CUI.
   - An individual may give the CNP (verified); without it, the e-Factura
     XML carries 13 zeros.
+  - At checkout, a logged-in client who orders on an existing account is
+    not asked again: the fields count only when a new account is chosen.
 - **Fetch from ANAF**, next to the CUI: fills in the company name, the
   trade register number, the address and the VAT number from the ANAF VAT
   payer service (PlatitorTvaRest v9). It also shows whether the company is

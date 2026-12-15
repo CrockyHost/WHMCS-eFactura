@@ -590,10 +590,29 @@
         return cui === '' || isCnp(cui) ? PERSON : COMPANY;
     }
 
+    // At checkout a logged-in client orders on an existing account, and the
+    // fields of the new account option (filled in from the profile, custom
+    // fields empty) stay hidden. They count only while a new account is
+    // chosen: a hidden invalid field would stop the order without a message.
+    function inUse(state) {
+        var form = state.cui.form || document;
+        var account = form.querySelector('input[name="account_id"]:checked');
+        if (account && account.value !== 'new') {
+            return false;
+        }
+        var custtype = form.querySelector('input[name="custtype"]:checked');
+
+        return !custtype || custtype.value !== 'existing';
+    }
+
     // showEmpty: also show "CUI required" next to the field (when the client
     // tries to submit); the browser gets the message in any case.
     function validate(state, showEmpty) {
-        var company = state.type === COMPANY;
+        var active = inUse(state);
+        var company = active && state.type === COMPANY;
+        var person = active && state.type === PERSON;
+        state.company.required = company;
+        state.cui.required = company;
         var cui = state.cui.value.trim();
         if (company && cui === '') {
             // A company without CUI is refused even when the rest only warns.
@@ -608,7 +627,7 @@
         }
         if (state.cnp) {
             var cnp = state.cnp.value.replace(/\s+/g, '');
-            fieldError(state.cnp, !company && cnp !== '' && cnp !== '0000000000000' && !isCnp(cnp) ? text.cd_error_cnp : '', config.strict);
+            fieldError(state.cnp, person && cnp !== '' && cnp !== '0000000000000' && !isCnp(cnp) ? text.cd_error_cnp : '', config.strict);
         }
     }
 
@@ -648,8 +667,6 @@
             state.vatBox.checked = type === COMPANY && state.tax.value.trim() !== '';
         }
 
-        state.company.required = type === COMPANY;
-        state.cui.required = type === COMPANY;
         validate(state, false);
         syncVat(state);
     }
@@ -1321,6 +1338,13 @@
     $(document).on('state:rendered', 'select[name="country"]', update);
     $(document).on('change', '#stateselect', update);
     $(document).on('change', 'select[name="country"]', updateIdentity);
+    // Checkout: the account chosen decides whether the identity fields count
+    // (iCheck themes such as Lagom report the choice as ifChecked).
+    $(document).on('change ifChecked', 'input[name="account_id"], input[name="custtype"]', function () {
+        if (identity && identity.radios.length > 0) {
+            validate(identity, false);
+        }
+    });
     updateIdentity();
     setupAdminLookup();
     setupAdminSummary();
